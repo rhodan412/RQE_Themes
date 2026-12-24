@@ -8,6 +8,12 @@ local FEL_GREEN = { 153 / 255, 226 / 255, 45 / 255 }
 local INFERNAL_ORANGE = { 1, 140 / 255, 43 / 255 }
 local CREAM = { 237 / 255, 191 / 255, 89 / 255 }
 
+-- Supply the optional Scarlet Crusade return icon without replacing RQE's built-in theme.
+local scarlet = ui.Themes and ui.Themes.ScarletCrusade
+if scarlet and scarlet.textures then
+    scarlet.textures.previousQuestIcon = ROOT .. "Icons\\ScarletCrusade_PreviousQuest.tga"
+end
+
 local theme = {
     name = "Burning Legion",
     shortName = "Legion",
@@ -41,6 +47,7 @@ local theme = {
         buttonWide = ROOT .. "Buttons\\BurningLegion_Wide.tga",
         icons = ROOT .. "Icons\\",
         iconPrefix = "BurningLegion_",
+        previousQuestIcon = ROOT .. "Icons\\BurningLegion_PreviousQuest.tga",
     },
     backgroundPictures = {
         { id = "sargeras", name = "Sargeras", texture = ROOT .. "Backgrounds\\BurningLegion_Sargeras.tga" },
@@ -111,6 +118,7 @@ local theme = {
     },
     focusWaypointOffsetX = 2,
     questBadgeOffsets = { Campaign = -2 },
+    -- Updates the old Legion step color once while preserving different player choices.
     migrateFontSettings = function(bank, sameColor)
         if bank.burningLegionStepDefaultsV1 then return end
         local setting = bank.BurningLegion and bank.BurningLegion.StepText
@@ -125,6 +133,7 @@ local registered, reason = ui:RegisterTheme("BurningLegion", theme)
 assert(registered, "RQE Themes could not register Burning Legion: " .. tostring(reason))
 
 -- Permanent companion themes.
+-- Converts a six-digit hexadecimal color to normalized RGB components.
 local function color(hex)
     return {
         tonumber(hex:sub(1, 2), 16) / 255,
@@ -143,60 +152,153 @@ local themes = {
     {
         key = "TitanArchive", name = "Titan Archive", shortName = "Titan",
         description = "Engraved stone, bronze, and luminous blue mapwork for the Quest Helper and Tracker.",
+        helperPreviewSize = { width = 765, height = 646 },
         palette = { azure = "426F86", azureBright = "6CCDF3", gold = "B99965", charcoal = "111D27", charcoalRaised = "263944", muted = "91A6B2", info = "C5F1FF" },
-        font = { header = "EDBF59", section = "66CCFF", quest = "DEE2F7", step = "66CCFF", body = "F4E6C5" },
+        font = { header = "EDBF59", section = "66CCFF", quest = "FFFF00", step = "66CCFF", direction = "00FF99", body = "66CCFF" },
+        -- Updates saved Titan colors matching the old defaults once, preserving different custom colors.
+        migrateFontSettings = function(bank, sameColor)
+            if bank.titanArchiveFontDefaultsV1 then return end
+            local titan = bank.TitanArchive
+            if not titan then return end
+            for role, oldHex in pairs({
+                QuestIDText = "DEE2F7",
+                QuestNameText = "DEE2F7",
+                DirectionTextFrame = "F4E6C5",
+                QuestDescription = "F4E6C5",
+            }) do
+                local setting = titan[role]
+                if setting and sameColor(setting.color, color(oldHex)) then
+                    setting.color = { unpack(ui.ThemeFontDefaults.TitanArchive[role].color) }
+                end
+            end
+            bank.titanArchiveFontDefaultsV1 = true
+        end,
         pictureName = "Titan Astrolabe", pictureID = "titanAstrolabe",
         alternatePictures = { { "titanObservatory", "Titan Observatory" }, { "titanVault", "Titan Vault" } },
         defaultPictureID = "titanObservatory",
-        opacity = { button = 0.30, frame = 0.85, main = 0.15, tracker = 0.05 },
-        tooltipOpacity = { questID = 0.25, questName = 0.25, macroBody = 0.20 },
+        opacity = { button = 0.30, frame = 0.85, main = 0.35, tracker = 0.25 },
+        tooltipOpacity = { questID = 0.25, questName = 0.25, macroBody = 0.25 },
         cardOpacity = { timed = 0.80, heroic = 0.65, normal = 0.65, follower = 0.65, delve = 0.60, torghast = 0.65 },
     },
     {
         key = "EmeraldDream", name = "Emerald Dream", shortName = "Dream",
         description = "Living wood, emerald leaves, and quiet gold for the Quest Helper and Tracker.",
+        helperPreviewSize = { width = 780, height = 649 },
         palette = { azure = "36764C", azureBright = "91D48C", gold = "D3B575", charcoal = "11231B", charcoalRaised = "234735", muted = "A6BDA9", info = "D8FFC0" },
-        font = { header = "EDBF59", section = "FFFFD9", quest = "F4E6C5", step = "FFFFD9", body = "F4E6C5" },
+        font = { header = "EDBF59", section = "FFFFD9", quest = "FFD700", step = "FFFFD9", body = "00FF99" },
+        -- Updates saved Emerald colors matching the old defaults once, preserving different custom colors.
+        migrateFontSettings = function(bank, sameColor)
+            if bank.emeraldDreamFontDefaultsV1 then return end
+            local dream = bank.EmeraldDream
+            if not dream then return end
+            local oldColor = color("F4E6C5")
+            for _, role in ipairs({ "QuestIDText", "QuestNameText", "DirectionTextFrame", "QuestDescription" }) do
+                local setting = dream[role]
+                if setting and sameColor(setting.color, oldColor) then
+                    setting.color = { unpack(ui.ThemeFontDefaults.EmeraldDream[role].color) }
+                end
+            end
+            bank.emeraldDreamFontDefaultsV1 = true
+        end,
         pictureName = "Dream Grove", pictureID = "dreamGrove",
         alternatePictures = { { "moonlitGrove", "Moonlit Grove" }, { "worldTreeRoots", "World Tree Roots" } },
         defaultPictureID = "moonlitGrove",
-        opacity = { button = 0.20, frame = 0.80, main = 0.15, tracker = 0.15 },
-        tooltipOpacity = { questID = 0.15, questName = 0.15, macroBody = 0.20 },
+        opacity = { button = 0.20, frame = 0.80, main = 0.25, tracker = 0.20 },
+        tooltipOpacity = { questID = 0.15, questName = 0.15, macroBody = 0.35 },
         cardOpacity = { timed = 0.45, heroic = 0.55, normal = 0.55, follower = 0.55, delve = 0.55, torghast = 0.60 },
     },
     {
         key = "Voidbound", name = "Voidbound", shortName = "Void",
         description = "Obsidian facets, indigo shadows, and violet starlight for the Quest Helper and Tracker.",
+        helperPreviewSize = { width = 781, height = 652 },
         palette = { azure = "52448D", azureBright = "A681EF", gold = "C9A0FF", charcoal = "0E1020", charcoalRaised = "252147", muted = "A6A0C4", info = "E1D1FF" },
-        font = { header = "C9A0FF", section = "DEE2F7", quest = "DEE2F7", step = "C9A0FF", body = "F4E6C5" },
+        font = { header = "C9A0FF", section = "66CCFF", quest = "00FF99", step = "C9A0FF", body = "66CCFF" },
+        -- Updates saved Voidbound colors matching the old defaults once, preserving different custom colors.
+        migrateFontSettings = function(bank, sameColor)
+            if bank.voidboundFontDefaultsV1 then return end
+            local voidbound = bank.Voidbound
+            if not voidbound then return end
+            for role, oldHex in pairs({
+                sectionHeader = "DEE2F7",
+                QuestIDText = "DEE2F7",
+                QuestNameText = "DEE2F7",
+                DirectionTextFrame = "F4E6C5",
+                QuestDescription = "F4E6C5",
+            }) do
+                local setting = voidbound[role]
+                if setting and sameColor(setting.color, color(oldHex)) then
+                    setting.color = { unpack(ui.ThemeFontDefaults.Voidbound[role].color) }
+                end
+            end
+            bank.voidboundFontDefaultsV1 = true
+        end,
         pictureName = "Void Constellation", pictureID = "voidConstellation",
         alternatePictures = { { "obsidianTemple", "Obsidian Temple" }, { "voidRift", "Void Rift" } },
         defaultPictureID = "obsidianTemple",
         opacity = { button = 0.20, frame = 0.85, main = 0.35, tracker = 0.40 },
-        tooltipOpacity = { questID = 0.25, questName = 0.25, macroBody = 0.35 },
+        tooltipOpacity = { questID = 0.30, questName = 0.30, macroBody = 0.45 },
         cardOpacity = { timed = 0.85, heroic = 0.70, normal = 0.70, follower = 0.70, delve = 0.75, torghast = 0.90 },
     },
     {
         key = "PandarenScroll", name = "Pandaren Scroll", shortName = "Scroll",
         description = "Ink-wash mountains, carved jade, and warm parchment for the Quest Helper and Tracker.",
+        helperPreviewSize = { width = 775, height = 654 },
         palette = { azure = "438366", azureBright = "91C8A6", gold = "D2AF6D", charcoal = "241D17", charcoalRaised = "49382B", muted = "C6AE8B", info = "E7F5D5" },
-        font = { header = "EDBF59", section = "F4E6C5", quest = "FFFFD9", step = "F4E6C5", body = "F4E6C5" },
+        font = { header = "EDBF59", section = "FF8C2B", quest = "FFFF00", step = "FFFFD9", direction = "FF99CC", body = "FF8C2B" },
+        -- Updates saved Pandaren colors matching the old defaults once, preserving different custom colors.
+        migrateFontSettings = function(bank, sameColor)
+            if bank.pandarenScrollFontDefaultsV1 then return end
+            local scroll = bank.PandarenScroll
+            if not scroll then return end
+            for role, oldHex in pairs({
+                sectionHeader = "F4E6C5",
+                QuestIDText = "FFFFD9",
+                QuestNameText = "FFFFD9",
+                StepText = "F4E6C5",
+                DirectionTextFrame = "F4E6C5",
+                QuestDescription = "F4E6C5",
+            }) do
+                local setting = scroll[role]
+                if setting and sameColor(setting.color, color(oldHex)) then
+                    setting.color = { unpack(ui.ThemeFontDefaults.PandarenScroll[role].color) }
+                end
+            end
+            bank.pandarenScrollFontDefaultsV1 = true
+        end,
         pictureName = "Ink-Wash Mountains", pictureID = "inkWashMountains",
         alternatePictures = { { "jadeGarden", "Jade Garden" }, { "mistyBridge", "Misty Mountain Bridge" } },
         defaultPictureID = "mistyBridge",
-        opacity = { button = 0.20, frame = 1.00, main = 0.10, tracker = 0.10 },
-        tooltipOpacity = { questID = 0.20, questName = 0.20, macroBody = 0.25 },
+        opacity = { button = 0.30, frame = 1.00, main = 0.25, tracker = 0.25 },
+        tooltipOpacity = { questID = 0.25, questName = 0.25, macroBody = 0.20 },
         cardOpacity = { timed = 0.60, heroic = 0.60, normal = 0.60, follower = 0.60, delve = 0.40, torghast = 0.50 },
     },
     {
         key = "GoblinWorkshop", name = "Goblin Workshop", shortName = "Workshop",
         description = "Riveted steel, copper machinery, and amber light for the Quest Helper and Tracker.",
         palette = { azure = "9B633D", azureBright = "EFA64F", gold = "F6C172", charcoal = "1B1B1B", charcoalRaised = "3A3230", muted = "B5A18D", info = "FFE0A0" },
-        font = { header = "FF8C2B", section = "EDBF59", quest = "FFFFD9", step = "EDBF59", body = "F4E6C5" },
+        font = { header = "FF8C2B", section = "EDBF59", quest = "FFD700", step = "EDBF59", direction = "FFFF00", body = "EDBF59" },
+        -- Updates saved Goblin colors matching the old defaults once, preserving different custom colors.
+        migrateFontSettings = function(bank, sameColor)
+            if bank.goblinWorkshopFontDefaultsV1 then return end
+            local workshop = bank.GoblinWorkshop
+            if not workshop then return end
+            for role, oldHex in pairs({
+                QuestIDText = "FFFFD9",
+                QuestNameText = "FFFFD9",
+                DirectionTextFrame = "F4E6C5",
+                QuestDescription = "F4E6C5",
+            }) do
+                local setting = workshop[role]
+                if setting and sameColor(setting.color, color(oldHex)) then
+                    setting.color = { unpack(ui.ThemeFontDefaults.GoblinWorkshop[role].color) }
+                end
+            end
+            bank.goblinWorkshopFontDefaultsV1 = true
+        end,
         pictureName = "Workshop Machinery", pictureID = "workshopMachinery",
         alternatePictures = { { "engineRoom", "Engine Room" }, { "airshipDeck", "Airship Deck" } },
-        opacity = { button = 0.30, frame = 1.00, main = 0.15, tracker = 0.20 },
-        tooltipOpacity = { questID = 0.30, questName = 0.30, macroBody = 0.35 },
+        opacity = { button = 0.30, frame = 1.00, main = 0.35, tracker = 0.30 },
+        tooltipOpacity = { questID = 0.45, questName = 0.45, macroBody = 0.60 },
         cardOpacity = { timed = 1.00, heroic = 0.75, normal = 0.75, follower = 0.75, delve = 0.90, torghast = 1.00 },
     },
 }
@@ -228,7 +330,11 @@ for _, spec in ipairs(themes) do
         shortName = spec.shortName,
         description = spec.description,
         previews = {
-            helper = { texture = ROOT .. "Previews\\" .. key .. "Helper.tga", width = 768, height = 654 },
+            helper = {
+                texture = ROOT .. "Previews\\" .. key .. "Helper.tga",
+                width = spec.helperPreviewSize and spec.helperPreviewSize.width or 768,
+                height = spec.helperPreviewSize and spec.helperPreviewSize.height or 654,
+            },
             tracker = { texture = ROOT .. "Previews\\" .. key .. "Tracker.tga", width = 657, height = 906 },
         },
         colors = colors,
@@ -248,6 +354,7 @@ for _, spec in ipairs(themes) do
             buttonWide = ROOT .. "Buttons\\" .. key .. "_Wide.tga",
             icons = ROOT .. "Icons\\",
             iconPrefix = key .. "_",
+            previousQuestIcon = ROOT .. "Icons\\" .. key .. "_PreviousQuest.tga",
         },
         backgroundPictures = backgroundPictures,
         defaultBackgroundPicture = spec.defaultPictureID or spec.pictureID,
@@ -267,9 +374,10 @@ for _, spec in ipairs(themes) do
             QuestIDText = { color = color(spec.font.quest) },
             QuestNameText = { color = color(spec.font.quest) },
             StepText = { color = color(spec.font.step) },
-            DirectionTextFrame = { color = color(spec.font.body) },
+            DirectionTextFrame = { color = color(spec.font.direction or spec.font.body) },
             QuestDescription = { color = color(spec.font.body) },
         },
+        migrateFontSettings = spec.migrateFontSettings,
         -- The icons are recolored from RQE's existing semantic set. Keeping
         -- its contours preserves the base optical corrections at button size.
         focusWaypointOffsetX = 0,
